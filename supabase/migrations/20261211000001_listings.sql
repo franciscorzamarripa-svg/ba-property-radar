@@ -73,8 +73,12 @@ create index if not exists listings_score_idx on public.listings (opportunity_sc
 
 -- Read-only public access: the table only ever holds synthetic or aggregated data.
 alter table public.listings enable row level security;
-drop policy if exists "listings are readable by everyone" on public.listings;
-create policy "listings are readable by everyone" on public.listings for select to anon, authenticated using (true);
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'listings' and policyname = 'listings are readable by everyone') then
+    create policy "listings are readable by everyone" on public.listings for select to anon, authenticated using (true);
+  end if;
+end $$;
 
 -- Hybrid search: full-text and semantic rankings fused with Reciprocal Rank Fusion, after hard filters.
 -- Either query may be empty: with neither, results are ordered by opportunity score.

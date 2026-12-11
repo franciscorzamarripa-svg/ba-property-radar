@@ -3,6 +3,9 @@ name: Load search index
 # `ingest` edge function. Authenticates with GitHub's OIDC token: no database password or API key is stored.
 on:
   workflow_dispatch:
+  push:                   # reload when the data, model or index code changes
+    branches: [main]
+    paths: ["src/**", "data/calibration/**", ".github/workflows/load.yml"]
   schedule:
     - cron: "0 9 * * 1"   # Mondays 06:00 Buenos Aires: keeps the free Supabase project from pausing
 permissions:
