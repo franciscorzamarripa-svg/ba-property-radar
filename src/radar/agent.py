@@ -41,6 +41,8 @@ CAVEAT_ES = {
     "pre_construction": "en pozo", "financing": "precio con financiación en cuotas", "no_credit": "no apto crédito",
     "stairs": "por escalera", "ground_floor": "planta baja", "professional": "uso profesional", "to_refurbish": "a reciclar",
 }
+SIGNAL_ES = {"strong": "oportunidad fuerte", "possible": "posible oportunidad", "market": "precio de mercado",
+             "overpriced": "sobrevaluado", "special_sale": "venta especial"}
 ID_RE = re.compile(r"\b(?:syn|zp)-[0-9a-z]{3,}\b", re.I)
 
 
@@ -308,13 +310,13 @@ def template_answer(plan: Plan, tool_output: dict[str, Any], relaxed: list[str])
             disc = r.get("discount_vs_expected")
             extra = f", {abs(disc):.0%} {'debajo' if disc < 0 else 'arriba'} del precio esperado" if disc is not None else ""
             cav = f" Ojo: {', '.join(_caveat_es(c) for c in r['caveats'])}." if r.get("caveats") else ""
-            lines.append(f"- [{r['id']}] {r['summary']}: USD {r['price_usd']:,.0f} ({r['signal']}{extra}).{cav}")
-        lines.append("Las señales de oportunidad son estimaciones del modelo, no una tasación.")
+            lines.append(f"- [{r['id']}] {r['summary']}: USD {r['price_usd']:,.0f} ({SIGNAL_ES.get(r['signal'], r['signal'])}{extra}).{cav}")
+        lines.append("\nLas señales de oportunidad son estimaciones del modelo, no una tasación.")
     elif tool == "get_listing":
         lines.append(f"[{out['id']}] {out['summary']}, USD {out['price_usd']:,.0f}. {out['explanation']}")
     elif tool == "compare_listings":
         for r in out["listings"]:
-            lines.append(f"- [{r['id']}] {r['summary']}: USD {r['price_usd']:,.0f}, USD {r['price_m2_usd']:,}/m², señal {r['signal']}.")
+            lines.append(f"- [{r['id']}] {r['summary']}: USD {r['price_usd']:,.0f}, USD {r['price_m2_usd']:,}/m², {SIGNAL_ES.get(r['signal'], r['signal'])}.")
         if out["listings"]:
             lines.append(f"Más barato por m²: [{out['cheapest_per_m2']}]. Mejor oportunidad según el modelo: [{out['best_opportunity']}].")
         if out["missing"]:

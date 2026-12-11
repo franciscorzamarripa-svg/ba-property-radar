@@ -127,6 +127,12 @@ Design choices:
 - **Grounded by construction.** The model only sees tool outputs; citations are checked against the ids the tools
   returned, and opportunity signals are always presented as estimates with their caveats.
 
+## Demo app
+
+`app/streamlit_app.py` (Streamlit Community Cloud): chat with the agent, a filter search with a map, market
+statistics by sub-neighborhood and a price estimator. It reads the public Supabase project with its read-only key;
+Gemini/Groq keys, if present, come from Streamlit secrets. Run it locally with `streamlit run app/streamlit_app.py`.
+
 ## Quickstart
 
 ```bash
