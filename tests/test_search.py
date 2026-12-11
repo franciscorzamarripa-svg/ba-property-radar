@@ -2,34 +2,14 @@
 They apply the same migration that runs on Supabase, load synthetic listings and query `hybrid_search`."""
 
 import os
-from pathlib import Path
 
 import pytest
 
 from radar.embeddings import HashingEmbedder
-from radar.index import load_postgres, rows_with_embeddings
-from radar.model import score
-from radar.search import PostgresBackend, SearchFilters, search
-from radar.sources.synthetic import generate
+from radar.search import SearchFilters, search
 
 DSN = os.environ.get("RADAR_TEST_DB_URL")
 pytestmark = pytest.mark.skipif(not DSN, reason="set RADAR_TEST_DB_URL to a Postgres with pgvector")
-MIGRATIONS = sorted((Path(__file__).parents[1] / "supabase" / "migrations").glob("*.sql"))
-
-
-@pytest.fixture(scope="module")
-def backend():
-    import psycopg
-
-    with psycopg.connect(DSN, autocommit=True) as conn:
-        conn.execute("drop table if exists public.listings cascade")
-        for role in ("anon", "authenticated"):  # exist on Supabase, not on a plain Postgres
-            conn.execute(f"do $$ begin create role {role} nologin; exception when duplicate_object then null; end $$")
-        for m in MIGRATIONS:
-            conn.execute(m.read_text())
-    scored, _, _ = score(generate(n=2500, seed=11), folds=3)
-    load_postgres(rows_with_embeddings(scored[~scored["suspicious"]], HashingEmbedder()), DSN, truncate=True)
-    return PostgresBackend(DSN)
 
 
 EMB = HashingEmbedder()

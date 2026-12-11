@@ -118,7 +118,7 @@ def github_oidc_token(audience: str) -> str:
 INGEST_AUDIENCE = "ba-property-radar-ingest"
 
 
-def load_edge(rows: Iterator[dict[str, Any]], url: str, batch: int = 400, prune_source: str | None = None) -> int:
+def load_edge(rows: Iterator[dict[str, Any]], url: str, batch: int = 150, prune_source: str | None = None) -> int:
     """POST rows to the `ingest` edge function, authenticated with a GitHub OIDC token (no stored secret).
     With prune_source, rows of that source that this run did not send are deleted at the end."""
     import httpx

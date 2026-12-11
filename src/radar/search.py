@@ -49,7 +49,7 @@ class SearchHit:
 
 
 class Backend(Protocol):
-    def call(self, params: dict[str, Any]) -> list[dict[str, Any]]: ...
+    def rpc(self, function: str, params: dict[str, Any]) -> list[Any]: ...
 
 
 _PG_TYPES = {
@@ -59,6 +59,7 @@ _PG_TYPES = {
     "min_m2": "numeric", "max_m2": "numeric", "required_amenities": "text[]", "signals": "text[]",
     "min_discount": "numeric", "exclude_caveats": "text[]", "full_text_weight": "double precision",
     "semantic_weight": "double precision", "rrf_k": "integer",
+    "ids": "text[]", "neighborhood": "text", "property_type": "text", "rooms": "integer",
 }
 
 
@@ -68,12 +69,15 @@ class PostgresBackend:
 
         self._conn = psycopg.connect(dsn, autocommit=True)
 
-    def call(self, params: dict[str, Any]) -> list[dict[str, Any]]:
+    def rpc(self, function: str, params: dict[str, Any]) -> list[Any]:
         names = ", ".join(f"{k} => %({k})s::{_PG_TYPES[k]}" for k in params)
         with self._conn.cursor() as cur:
-            cur.execute(f"select listing, score, full_text_rank, semantic_rank from public.hybrid_search({names})", params)
+            cur.execute(f"select * from public.{function}({names})", params)
             cols = [d.name for d in cur.description]
-            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+            rows = cur.fetchall()
+        if len(cols) == 1 and function == "get_listings":  # setof jsonb, same shape as the REST API returns
+            return [r[0] for r in rows]
+        return [_jsonable(dict(zip(cols, row, strict=True))) for row in rows]
 
 
 class RestBackend:
@@ -86,10 +90,16 @@ class RestBackend:
             timeout=timeout,
         )
 
-    def call(self, params: dict[str, Any]) -> list[dict[str, Any]]:
-        r = self._client.post("/rpc/hybrid_search", content=json.dumps(params, default=str))
+    def rpc(self, function: str, params: dict[str, Any]) -> list[Any]:
+        r = self._client.post(f"/rpc/{function}", content=json.dumps(params, default=str))
         r.raise_for_status()
         return r.json()
+
+
+def _jsonable(d: dict[str, Any]) -> dict[str, Any]:
+    from decimal import Decimal
+
+    return {k: float(v) if isinstance(v, Decimal) else v for k, v in d.items()}
 
 
 def search(
@@ -108,7 +118,7 @@ def search(
             params["query_embedding"] = to_pgvector(embedder.embed([query])[0])
     if filters:
         params.update(filters.model_dump(exclude_none=True))
-    rows = backend.call(params)
+    rows = backend.rpc("hybrid_search", params)
     hits = []
     for r in rows:
         listing = r["listing"] if isinstance(r["listing"], dict) else json.loads(r["listing"])

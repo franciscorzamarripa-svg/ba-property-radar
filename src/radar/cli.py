@@ -91,7 +91,10 @@ def cmd_search(a: argparse.Namespace) -> None:
     if a.db_url:
         backend = PostgresBackend(a.db_url)
     else:
-        backend = RestBackend(a.supabase_url or os.environ["SUPABASE_URL"], a.key or os.environ["SUPABASE_PUBLISHABLE_KEY"])
+        from radar.tools import PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL
+
+        backend = RestBackend(a.supabase_url or os.environ.get("SUPABASE_URL", PUBLIC_SUPABASE_URL),
+                              a.key or os.environ.get("SUPABASE_PUBLISHABLE_KEY", PUBLIC_SUPABASE_KEY))
     filters = SearchFilters(
         neighborhoods=a.neighborhood, max_price=a.max_price, min_rooms=a.min_rooms,
         signals=["strong", "possible"] if a.opportunities else None,

@@ -5,7 +5,7 @@ cost, flags the ones priced well below that, and (in later stages) lets an AI ag
 *"2-room apartments in Núñez under USD 120k that are 15% below their expected price, and why"* with citations,
 through a chat UI and an MCP server.
 
-> **Status: stage 1 of 6 (data + price model).** See the [roadmap](#roadmap).
+> **Status: stages 1–3 of 6 done (price model, hybrid search, MCP server).** See the [roadmap](#roadmap).
 
 ## Why synthetic data?
 
@@ -54,6 +54,47 @@ measured, not just eyeballed (30,000 synthetic listings, 4% planted underpriced)
 Picking at random would give 4% precision. These numbers became a design decision: the original project
 combined both views with OR, which flagged 28% of all listings at 13% precision, so both views now must agree.
 
+## Hybrid search (Supabase)
+
+`public.hybrid_search()` runs inside Postgres: hard filters (neighborhood, price, rooms, amenities, signal,
+minimum discount, caveats to exclude) first, then two rankings fused with Reciprocal Rank Fusion:
+
+- **Keywords:** Spanish full-text search that ignores accents (`balcon` finds "balcón") and matches stems.
+- **Meaning:** cosine similarity on 384-d embeddings from a free multilingual model
+  (`paraphrase-multilingual-MiniLM-L12-v2`, run locally with fastembed: no API key, no cost), HNSW index.
+
+With no text query it returns the best opportunities that pass the filters. The table is public but read-only
+(row level security); writes only happen through the `ingest` edge function.
+
+**Keyless ingestion.** A GitHub Action rebuilds the dataset, embeds it and posts batches to the edge function,
+which only accepts a GitHub OIDC token issued for this repository's `main` branch. No database password or
+API key is stored in GitHub or in the code.
+
+## MCP server
+
+Five read-only tools, usable from Claude Desktop, Cursor or any MCP client:
+
+| Tool | What it does |
+|---|---|
+| `search_listings` | Filters + free-text wishes → compact results with signal, discount and caveats |
+| `get_listing` | Full details plus a plain-language explanation of the valuation |
+| `compare_listings` | 2–6 listings side by side |
+| `neighborhood_stats` | Median price, USD/m² quartiles, size, expenses and opportunity counts by area |
+| `estimate_price` | Expected price and typical range for a property described by its features |
+
+```json
+{
+  "mcpServers": {
+    "ba-property-radar": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/franciscorzamarripa-svg/ba-property-radar[mcp]", "radar-mcp"]
+    }
+  }
+}
+```
+
+It reads the public demo project by default; set `RADAR_DB_URL` to use your own Postgres.
+
 ## Quickstart
 
 ```bash
@@ -63,17 +104,21 @@ radar build --source synthetic --n 30000      # -> data/processed/{listings,metr
 # With access to the private scraper output:
 radar build --source zonaprop --raw-dir /path/to/raw --out data/private
 radar calibrate --raw-dir /path/to/raw         # refresh the aggregates the generator uses
+radar search "luminoso con balcón" --neighborhood Palermo --max-price 250000   # live demo database
 ```
+
+Integration tests run against a real Postgres with pgvector (a service container in CI, or any database in
+`RADAR_TEST_DB_URL`), applying the same migrations that run on Supabase.
 
 ## Roadmap
 
 | Stage | What | Status |
 |---|---|---|
 | 1 | Data contract, synthetic generator, price model, opportunity signal | ✅ |
-| 2 | Hybrid search (Postgres + pgvector + Spanish full-text, RRF fusion) on Supabase | ⏳ |
-| 3 | Tools + MCP server (search, estimate price, neighborhood stats, compare) | |
+| 2 | Hybrid search (Postgres + pgvector + Spanish full-text, RRF fusion) on Supabase | ✅ |
+| 3 | Tools + MCP server (search, estimate price, neighborhood stats, compare) | ✅ |
 | 4 | LangGraph agent with structured filters, citations and fallbacks | |
 | 5 | Evals in CI (golden questions, faithfulness, latency, cost) + Langfuse tracing | |
 | 6 | Streamlit demo with chat and map, daily alerts | |
 
-Runs at USD 0/month: Supabase, Gemini/Groq free tiers, GitHub Actions, Streamlit Community Cloud.
+Runs at USD 0/month: Supabase free tier, local embeddings, Gemini/Groq free tiers, GitHub Actions, Streamlit Community Cloud.
