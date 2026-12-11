@@ -106,6 +106,27 @@ def cmd_search(a: argparse.Namespace) -> None:
         print(f"        {r['description'][:110]}")
 
 
+def cmd_ask(a: argparse.Namespace) -> None:
+    import json as _json
+
+    from radar.agent import RadarAgent
+    from radar.embeddings import get_embedder
+    from radar.llm import get_llm
+    from radar.search import PostgresBackend, RestBackend
+    from radar.tools import PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL, Radar
+
+    backend = PostgresBackend(a.db_url) if a.db_url else RestBackend(
+        os.environ.get("SUPABASE_URL", PUBLIC_SUPABASE_URL), os.environ.get("SUPABASE_PUBLISHABLE_KEY", PUBLIC_SUPABASE_KEY))
+    agent = RadarAgent(Radar(backend, get_embedder(a.embedder)), get_llm(a.provider))
+    res = agent.ask(a.question)
+    if a.json:
+        print(_json.dumps(res.to_dict(), ensure_ascii=False, indent=2, default=str))
+        return
+    print(res.answer)
+    print(f"\n[plan: {res.planner} · answer: {res.answerer} · cited {len(res.citations)}/{len(res.retrieved_ids)} · "
+          + " · ".join(f"{s.name} {s.ms} ms" for s in res.steps) + "]")
+
+
 def render_report(m: dict) -> str:
     g, b = m["gbm"], m["baseline_ridge"]
     lines = [
@@ -175,6 +196,14 @@ def main(argv: list[str] | None = None) -> None:
     q.add_argument("--supabase-url")
     q.add_argument("--key", help="Supabase publishable key (read-only)")
     q.set_defaults(func=cmd_search)
+    k = sub.add_parser("ask", help="ask the agent a question in natural language")
+    k.add_argument("question")
+    k.add_argument("--provider", choices=["auto", "gemini", "groq", "offline"], default="auto",
+                   help="auto = Gemini, then Groq, then the offline rule-based planner")
+    k.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
+    k.add_argument("--db-url")
+    k.add_argument("--json", action="store_true", help="print the full trace")
+    k.set_defaults(func=cmd_ask)
     a = p.parse_args(argv)
     a.func(a)
 

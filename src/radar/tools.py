@@ -79,13 +79,16 @@ class Radar:
         self._model = model
 
     # ------------------------------------------------------------------ search
-    def search_listings(self, query: str | None = None, filters: SearchFilters | None = None, limit: int = 8) -> dict:
-        """Hybrid search. `query` is free text (features, vibe); `filters` are hard constraints."""
+    def search_listings(self, query: str | None = None, filters: SearchFilters | None = None, limit: int = 8,
+                        explain: bool = False) -> dict:
+        """Hybrid search. `query` is free text (features, vibe); `filters` are hard constraints.
+        `explain` adds a one-paragraph valuation explanation per result (used by the agent)."""
         limit = max(1, min(limit, 25))
         hits = search(self.backend, query, filters, k=limit, embedder=self.embedder)
         return {
             "count": len(hits),
-            "results": [_brief(h.listing) | {"match": _match_reason(h)} for h in hits],
+            "results": [_brief(h.listing) | {"match": _match_reason(h)} | ({"why": _explain(h.listing)} if explain else {})
+                        for h in hits],
             "note": None if hits else "No listings match. Try relaxing price, rooms or neighborhood filters.",
         }
 

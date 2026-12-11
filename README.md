@@ -5,7 +5,7 @@ cost, flags the ones priced well below that, and (in later stages) lets an AI ag
 *"2-room apartments in Núñez under USD 120k that are 15% below their expected price, and why"* with citations,
 through a chat UI and an MCP server.
 
-> **Status: stages 1–3 of 6 done (price model, hybrid search, MCP server).** See the [roadmap](#roadmap).
+> **Status: stages 1–4 of 6 done (price model, hybrid search, MCP server, agent).** See the [roadmap](#roadmap).
 
 ## Why synthetic data?
 
@@ -95,6 +95,38 @@ Five read-only tools, usable from Claude Desktop, Cursor or any MCP client:
 
 It reads the public demo project by default; set `RADAR_DB_URL` to use your own Postgres.
 
+## Agent
+
+`radar ask` answers questions in Spanish (or English) with listings it actually retrieved. It is a small explicit
+graph rather than a framework, so each step is typed, testable and traced:
+
+```
+question ─▶ plan ─────────────▶ act ──────────────────────▶ answer ─────────────────────▶ reply + trace
+            LLM → JSON → Pydantic   calls one radar tool;        LLM writes from tool output
+            (1 retry with the       empty search → relax          only; a guardrail removes
+            validation error);      filters step by step and      any listing id the tools
+            rule-based parser if    say which one                 did not return; template
+            the LLM fails                                         answer if the LLM is down
+```
+
+```bash
+export GEMINI_API_KEY=...   # free, Google AI Studio (optional)
+export GROQ_API_KEY=...     # free fallback (optional)
+radar ask "oportunidades en Núñez de más de 80 m2 apto crédito"
+radar ask "cuánto vale un depto de 50 m2 en Belgrano R con cochera" --json   # full trace
+radar ask "compará syn-001175 y syn-000360" --provider offline               # no LLM at all
+```
+
+Design choices:
+
+- **Provider-agnostic, free tiers only.** Plain HTTP clients for Gemini and any OpenAI-compatible API (Groq by
+  default), chained with fallback. No vendor SDKs.
+- **Degrades instead of failing.** Without keys, or when both providers are rate-limited, a deterministic Spanish
+  parser builds the plan and a template writes the answer. The same parser is the baseline the LLM planner is
+  evaluated against in stage 5.
+- **Grounded by construction.** The model only sees tool outputs; citations are checked against the ids the tools
+  returned, and opportunity signals are always presented as estimates with their caveats.
+
 ## Quickstart
 
 ```bash
@@ -117,7 +149,7 @@ Integration tests run against a real Postgres with pgvector (a service container
 | 1 | Data contract, synthetic generator, price model, opportunity signal | ✅ |
 | 2 | Hybrid search (Postgres + pgvector + Spanish full-text, RRF fusion) on Supabase | ✅ |
 | 3 | Tools + MCP server (search, estimate price, neighborhood stats, compare) | ✅ |
-| 4 | LangGraph agent with structured filters, citations and fallbacks | |
+| 4 | Agent: question → validated filters → tools → cited answer, with provider fallback | ✅ |
 | 5 | Evals in CI (golden questions, faithfulness, latency, cost) + Langfuse tracing | |
 | 6 | Streamlit demo with chat and map, daily alerts | |
 
