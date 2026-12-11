@@ -1,0 +1,490 @@
+{
+ "n_listings": 20822,
+ "min_group": 30,
+ "areas": {
+  "Barrio Chino": {
+   "neighborhood": "Belgrano",
+   "share": 0.002,
+   "lat": [
+    -34.5559,
+    0.0031
+   ],
+   "lng": [
+    -58.451,
+    0.0056
+   ],
+   "parking_rate": 0.195
+  },
+  "Barrio Parque": {
+   "neighborhood": "Palermo",
+   "share": 0.0017,
+   "lat": [
+    -34.5792,
+    0.0031
+   ],
+   "lng": [
+    -58.4021,
+    0.0036
+   ],
+   "parking_rate": 0.314
+  },
+  "Belgrano": {
+   "neighborhood": "Belgrano",
+   "share": 0.214,
+   "lat": [
+    -34.5622,
+    0.0069
+   ],
+   "lng": [
+    -58.453,
+    0.0105
+   ],
+   "parking_rate": 0.332
+  },
+  "Belgrano C": {
+   "neighborhood": "Belgrano",
+   "share": 0.027,
+   "lat": [
+    -34.5605,
+    0.0042
+   ],
+   "lng": [
+    -58.4523,
+    0.0063
+   ],
+   "parking_rate": 0.38
+  },
+  "Belgrano Chico": {
+   "neighborhood": "Belgrano",
+   "share": 0.0099,
+   "lat": [
+    -34.5553,
+    0.0035
+   ],
+   "lng": [
+    -58.4455,
+    0.0059
+   ],
+   "parking_rate": 0.44
+  },
+  "Belgrano R": {
+   "neighborhood": "Belgrano",
+   "share": 0.0235,
+   "lat": [
+    -34.5668,
+    0.0045
+   ],
+   "lng": [
+    -58.4641,
+    0.0057
+   ],
+   "parking_rate": 0.378
+  },
+  "Botánico": {
+   "neighborhood": "Palermo",
+   "share": 0.0179,
+   "lat": [
+    -34.5836,
+    0.0039
+   ],
+   "lng": [
+    -58.4149,
+    0.0077
+   ],
+   "parking_rate": 0.335
+  },
+  "Las Cañitas": {
+   "neighborhood": "Palermo",
+   "share": 0.0531,
+   "lat": [
+    -34.5683,
+    0.0039
+   ],
+   "lng": [
+    -58.4346,
+    0.0048
+   ],
+   "parking_rate": 0.333
+  },
+  "Lomas de Núñez": {
+   "neighborhood": "Núñez",
+   "share": 0.0057,
+   "lat": [
+    -34.5417,
+    0.0045
+   ],
+   "lng": [
+    -58.4701,
+    0.005
+   ],
+   "parking_rate": 0.319
+  },
+  "Núñez": {
+   "neighborhood": "Núñez",
+   "share": 0.129,
+   "lat": [
+    -34.5472,
+    0.0086
+   ],
+   "lng": [
+    -58.4667,
+    0.0086
+   ],
+   "parking_rate": 0.266
+  },
+  "Palermo": {
+   "neighborhood": "Palermo",
+   "share": 0.2601,
+   "lat": [
+    -34.5842,
+    0.0085
+   ],
+   "lng": [
+    -58.4229,
+    0.0135
+   ],
+   "parking_rate": 0.233
+  },
+  "Palermo Chico": {
+   "neighborhood": "Palermo",
+   "share": 0.0464,
+   "lat": [
+    -34.5797,
+    0.0027
+   ],
+   "lng": [
+    -58.4088,
+    0.006
+   ],
+   "parking_rate": 0.487
+  },
+  "Palermo Hollywood": {
+   "neighborhood": "Palermo",
+   "share": 0.0755,
+   "lat": [
+    -34.5802,
+    0.0042
+   ],
+   "lng": [
+    -58.4354,
+    0.0055
+   ],
+   "parking_rate": 0.204
+  },
+  "Palermo Nuevo": {
+   "neighborhood": "Palermo",
+   "share": 0.0115,
+   "lat": [
+    -34.5761,
+    0.0051
+   ],
+   "lng": [
+    -58.4228,
+    0.0034
+   ],
+   "parking_rate": 0.448
+  },
+  "Palermo Soho": {
+   "neighborhood": "Palermo",
+   "share": 0.047,
+   "lat": [
+    -34.5872,
+    0.011
+   ],
+   "lng": [
+    -58.4261,
+    0.0056
+   ],
+   "parking_rate": 0.183
+  },
+  "Palermo Viejo": {
+   "neighborhood": "Palermo",
+   "share": 0.0059,
+   "lat": [
+    -34.5934,
+    0.0061
+   ],
+   "lng": [
+    -58.4196,
+    0.0071
+   ],
+   "parking_rate": 0.148
+  },
+  "Saavedra": {
+   "neighborhood": "Saavedra",
+   "share": 0.0698,
+   "lat": [
+    -34.5512,
+    0.0073
+   ],
+   "lng": [
+    -58.4822,
+    0.0103
+   ],
+   "parking_rate": 0.23
+  }
+ },
+ "types": {
+  "Casa": {
+   "share": 0.0158,
+   "rooms": {
+    "6": 0.3819,
+    "5": 0.3715,
+    "4": 0.2465
+   },
+   "log_m2_by_rooms": {
+    "4": [
+     5.148,
+     0.297
+    ],
+    "5": [
+     5.457,
+     0.341
+    ],
+    "6": [
+     5.756,
+     0.327
+    ]
+   },
+   "uncovered_rate": 0.809,
+   "uncovered_ratio_median": 0.376
+  },
+  "Departamento": {
+   "share": 0.9536,
+   "rooms": {
+    "2": 0.2903,
+    "3": 0.2546,
+    "1": 0.2126,
+    "4": 0.1842,
+    "5": 0.0427,
+    "6": 0.0155
+   },
+   "log_m2_by_rooms": {
+    "1": [
+     3.545,
+     0.222
+    ],
+    "2": [
+     3.889,
+     0.25
+    ],
+    "3": [
+     4.338,
+     0.264
+    ],
+    "4": [
+     4.801,
+     0.312
+    ],
+    "5": [
+     5.144,
+     0.32
+    ],
+    "6": [
+     5.478,
+     0.341
+    ]
+   },
+   "uncovered_rate": 0.755,
+   "uncovered_ratio_median": 0.154
+  },
+  "PH": {
+   "share": 0.0306,
+   "rooms": {
+    "3": 0.3573,
+    "4": 0.3062,
+    "5": 0.1308,
+    "2": 0.126,
+    "6": 0.0797
+   },
+   "log_m2_by_rooms": {
+    "2": [
+     4.05,
+     0.445
+    ],
+    "3": [
+     4.403,
+     0.289
+    ],
+    "4": [
+     4.765,
+     0.288
+    ],
+    "5": [
+     5.029,
+     0.384
+    ],
+    "6": [
+     5.339,
+     0.419
+    ]
+   },
+   "uncovered_rate": 0.816,
+   "uncovered_ratio_median": 0.364
+  }
+ },
+ "age_hist_5y": {
+  "0": 0.2563,
+  "50": 0.11,
+  "40": 0.0924,
+  "45": 0.0771,
+  "10": 0.0684,
+  "5": 0.0587,
+  "15": 0.0565,
+  "60": 0.046,
+  "30": 0.0423,
+  "55": 0.0383,
+  "20": 0.038,
+  "25": 0.035,
+  "35": 0.0336,
+  "70": 0.0162,
+  "65": 0.0157,
+  "80": 0.0122,
+  "75": 0.0032
+ },
+ "age_unknown_rate": 0.364,
+ "orientation": {
+  "Frente": 0.5996,
+  "Contrafrente": 0.3234,
+  "Lateral": 0.0394,
+  "Interno": 0.0376
+ },
+ "amenities_by_age": {
+  "1-15": {
+   "balcon": 0.772,
+   "terraza": 0.406,
+   "jardin": 0.095,
+   "pileta": 0.508,
+   "parrilla": 0.489,
+   "gimnasio": 0.318,
+   "sum": 0.389,
+   "baulera": 0.155,
+   "seguridad": 0.349,
+   "amoblado": 0.092
+  },
+  "16-40": {
+   "balcon": 0.681,
+   "terraza": 0.288,
+   "jardin": 0.132,
+   "pileta": 0.219,
+   "parrilla": 0.2,
+   "gimnasio": 0.107,
+   "sum": 0.129,
+   "baulera": 0.259,
+   "seguridad": 0.283,
+   "amoblado": 0.036
+  },
+  "40+": {
+   "balcon": 0.581,
+   "terraza": 0.212,
+   "jardin": 0.12,
+   "pileta": 0.033,
+   "parrilla": 0.082,
+   "gimnasio": 0.015,
+   "sum": 0.02,
+   "baulera": 0.261,
+   "seguridad": 0.174,
+   "amoblado": 0.018
+  },
+  "new": {
+   "balcon": 0.742,
+   "terraza": 0.43,
+   "jardin": 0.099,
+   "pileta": 0.489,
+   "parrilla": 0.499,
+   "gimnasio": 0.303,
+   "sum": 0.403,
+   "baulera": 0.1,
+   "seguridad": 0.295,
+   "amoblado": 0.026
+  },
+  "unknown": {
+   "balcon": 0.677,
+   "terraza": 0.442,
+   "jardin": 0.137,
+   "pileta": 0.52,
+   "parrilla": 0.515,
+   "gimnasio": 0.342,
+   "sum": 0.379,
+   "baulera": 0.132,
+   "seguridad": 0.277,
+   "amoblado": 0.013
+  }
+ },
+ "keyword_rates": {
+  "kw_to_refurbish": 0.0161,
+  "kw_refurbished": 0.0832,
+  "kw_credit": 0.09,
+  "kw_no_credit": 0.0074,
+  "kw_pre_construction": 0.1088,
+  "kw_stairs": 0.0276,
+  "kw_ground_floor": 0.1767,
+  "kw_financing": 0.1133
+ },
+ "price_model": {
+  "intercept": 7.8975,
+  "log_m2_mean": 4.2081,
+  "coefs": {
+   "area_Barrio Chino": -0.0599,
+   "area_Barrio Parque": 0.3515,
+   "area_Belgrano": -0.0421,
+   "area_Belgrano C": -0.0615,
+   "area_Belgrano Chico": 0.1061,
+   "area_Belgrano R": -0.0851,
+   "area_Botánico": -0.0244,
+   "area_Las Cañitas": 0.042,
+   "area_Lomas de Núñez": -0.0424,
+   "area_Núñez": -0.0453,
+   "area_Palermo": -0.0386,
+   "area_Palermo Chico": 0.2194,
+   "area_Palermo Hollywood": -0.0401,
+   "area_Palermo Nuevo": 0.0844,
+   "area_Palermo Soho": -0.0435,
+   "area_Palermo Viejo": -0.1215,
+   "area_Saavedra": -0.1992,
+   "property_type_Casa": -0.1339,
+   "property_type_Departamento": 0.1404,
+   "property_type_PH": -0.0066,
+   "age_bucket_1-15": 0.0349,
+   "age_bucket_16-40": -0.1148,
+   "age_bucket_40+": -0.1868,
+   "age_bucket_new": 0.1108,
+   "age_bucket_unknown": 0.156,
+   "orientation_Contrafrente": -0.0073,
+   "orientation_Frente": 0.0271,
+   "orientation_Interno": -0.0271,
+   "orientation_Lateral": -0.0031,
+   "orientation_none": 0.0105,
+   "log_m2": -0.0008,
+   "parking": 0.122,
+   "has_balcon": 0.0156,
+   "has_terraza": 0.0196,
+   "has_jardin": 0.0268,
+   "has_pileta": 0.0771,
+   "has_parrilla": -0.0125,
+   "has_gimnasio": 0.118,
+   "has_sum": 0.0055,
+   "has_baulera": 0.0139,
+   "has_seguridad": 0.0474,
+   "has_amoblado": 0.0468,
+   "kw_to_refurbish": -0.1751,
+   "kw_refurbished": 0.0247,
+   "kw_credit": -0.0481,
+   "kw_no_credit": -0.0547,
+   "kw_pre_construction": -0.0207,
+   "kw_stairs": -0.081,
+   "kw_ground_floor": -0.0278,
+   "kw_financing": -0.007
+  },
+  "resid_sigma": 0.1999
+ },
+ "expenses_model": {
+  "beta": [
+   8.4814,
+   0.9374,
+   0.0779
+  ],
+  "sigma": 0.5441,
+  "missing_rate": 0.449
+ }
+}

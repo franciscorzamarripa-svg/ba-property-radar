@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Real scraped data never goes to the repo
+data/private/
+data/processed/
+*.parquet
+.env
