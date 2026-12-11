@@ -15,7 +15,7 @@ concurrency: load-index
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,3 +31,13 @@ jobs:
         env:
           SUPABASE_URL: https://plftqnxmstdiemzoxcob.supabase.co   # public project URL, not a secret
           FASTEMBED_CACHE_PATH: .fastembed
+      - name: Smoke test the live search (public read-only key)
+        env:
+          SUPABASE_URL: https://plftqnxmstdiemzoxcob.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_E0lLMZoMevRyVizUTrAGzA_8MTgmyM8   # public by design, RLS read-only
+          FASTEMBED_CACHE_PATH: .fastembed
+        run: |
+          radar search "luminoso con balcón y mucha luz" --neighborhood Palermo --max-price 250000
+          radar search "casa con jardín y parrilla para la familia"
+          radar search "para reciclar, barato" --opportunities --min-rooms 3
+          radar search --opportunities --neighborhood Núñez

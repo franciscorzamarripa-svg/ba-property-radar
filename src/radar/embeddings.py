@@ -32,7 +32,8 @@ class FastEmbedEmbedder:
         self._batch = batch_size
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        vecs = np.array(list(self._model.embed(texts, batch_size=self._batch)), dtype=np.float32)
+        parallel = 0 if len(texts) >= 1000 else None  # 0 = one worker per CPU core for big batches
+        vecs = np.array(list(self._model.embed(texts, batch_size=self._batch, parallel=parallel)), dtype=np.float32)
         return vecs / np.linalg.norm(vecs, axis=1, keepdims=True).clip(min=1e-9)
 
 
