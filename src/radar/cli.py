@@ -66,6 +66,43 @@ def cmd_calibrate(a: argparse.Namespace) -> None:
     print(f"calibration from {cal['n_listings']:,} listings -> {a.out}")
 
 
+def cmd_index(a: argparse.Namespace) -> None:
+    from radar.embeddings import get_embedder
+    from radar.index import load_edge, load_postgres, rows_with_embeddings
+
+    listings = synthetic.generate(n=a.n, seed=a.seed) if a.source == "synthetic" else zonaprop_csv.load(_raw_dir(a.raw_dir))
+    scored, _, _ = score(listings)
+    scored = scored[~scored["suspicious"]]
+    rows = rows_with_embeddings(scored, get_embedder(a.embedder))
+    t0 = time.time()
+    if a.db_url:
+        n = load_postgres(rows, a.db_url, truncate=a.truncate)
+    elif a.supabase_url:
+        n = load_edge(rows, a.supabase_url, prune_source=a.source)
+    else:
+        raise SystemExit("--db-url or --supabase-url is required")
+    print(f"indexed {n:,} listings in {time.time() - t0:.0f} s with {a.embedder}")
+
+
+def cmd_search(a: argparse.Namespace) -> None:
+    from radar.embeddings import get_embedder
+    from radar.search import PostgresBackend, RestBackend, SearchFilters, search
+
+    if a.db_url:
+        backend = PostgresBackend(a.db_url)
+    else:
+        backend = RestBackend(a.supabase_url or os.environ["SUPABASE_URL"], a.key or os.environ["SUPABASE_PUBLISHABLE_KEY"])
+    filters = SearchFilters(
+        neighborhoods=a.neighborhood, max_price=a.max_price, min_rooms=a.min_rooms,
+        signals=["strong", "possible"] if a.opportunities else None,
+    )
+    for h in search(backend, a.query, filters, k=a.k, embedder=get_embedder(a.embedder)):
+        r = h.listing
+        area = r["sub_neighborhood"] or r["neighborhood"]
+        print(f"{h.score:.4f} [{r['signal']:>10}] USD {r['price_usd']:>9,.0f} · {r['rooms']} amb · {r['m2']:.0f} m² · {area}")
+        print(f"        {r['description'][:110]}")
+
+
 def render_report(m: dict) -> str:
     g, b = m["gbm"], m["baseline_ridge"]
     lines = [
@@ -113,6 +150,28 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--raw-dir")
     c.add_argument("--out", default=str(synthetic.DEFAULT_CALIBRATION))
     c.set_defaults(func=cmd_calibrate)
+    i = sub.add_parser("index", help="score, embed and load listings into Postgres / Supabase")
+    i.add_argument("--source", choices=["synthetic", "zonaprop"], default="synthetic")
+    i.add_argument("--n", type=int, default=30_000)
+    i.add_argument("--seed", type=int, default=42)
+    i.add_argument("--raw-dir")
+    i.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
+    i.add_argument("--db-url", help="direct Postgres connection (local development)")
+    i.add_argument("--supabase-url", help="load through the ingest edge function (GitHub Actions OIDC)")
+    i.add_argument("--truncate", action="store_true")
+    i.set_defaults(func=cmd_index)
+    q = sub.add_parser("search", help="hybrid search from the command line")
+    q.add_argument("query", nargs="?")
+    q.add_argument("--neighborhood", action="append")
+    q.add_argument("--max-price", type=float)
+    q.add_argument("--min-rooms", type=int)
+    q.add_argument("--opportunities", action="store_true", help="only strong/possible signals")
+    q.add_argument("-k", type=int, default=5)
+    q.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
+    q.add_argument("--db-url")
+    q.add_argument("--supabase-url")
+    q.add_argument("--key", help="Supabase publishable key (read-only)")
+    q.set_defaults(func=cmd_search)
     a = p.parse_args(argv)
     a.func(a)
 

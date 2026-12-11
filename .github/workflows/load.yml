@@ -1,0 +1,30 @@
+name: Load search index
+# Rebuilds the synthetic dataset, embeds it with a free local model and loads it into Supabase through the
+# `ingest` edge function. Authenticates with GitHub's OIDC token: no database password or API key is stored.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"   # Mondays 06:00 Buenos Aires: keeps the free Supabase project from pausing
+permissions:
+  contents: read
+  id-token: write
+concurrency: load-index
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: .fastembed
+          key: fastembed-${{ hashFiles('src/radar/embeddings.py') }}
+      - run: pip install -e ".[db,embed]"
+      - run: radar index --source synthetic --n 30000 --embedder fastembed --supabase-url "$SUPABASE_URL"
+        env:
+          SUPABASE_URL: https://plftqnxmstdiemzoxcob.supabase.co   # public project URL, not a secret
+          FASTEMBED_CACHE_PATH: .fastembed
