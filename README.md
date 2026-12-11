@@ -5,6 +5,8 @@ cost, flags the ones priced well below that, and (in later stages) lets an AI ag
 *"2-room apartments in Núñez under USD 120k that are 15% below their expected price, and why"* with citations,
 through a chat UI and an MCP server.
 
+> **Live demo: [ba-property-radar.streamlit.app](https://ba-property-radar.streamlit.app)** (synthetic data).
+>
 > **Status: stages 1–4 of 6 done (price model, hybrid search, MCP server, agent).** See the [roadmap](#roadmap).
 
 ## Why synthetic data?
