@@ -26,7 +26,7 @@ def backend():
     dsn = os.environ["RADAR_TEST_DB_URL"]
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute("drop table if exists public.listings cascade")
-        for role in ("anon", "authenticated"):  # exist on Supabase, not on a plain Postgres
+        for role in ("anon", "authenticated", "service_role"):  # exist on Supabase, not on a plain Postgres
             conn.execute(f"do $$ begin create role {role} nologin; exception when duplicate_object then null; end $$")
         for m in MIGRATIONS:
             conn.execute(m.read_text())
