@@ -1,0 +1,48 @@
+name: Agent evals (LLM)
+# Runs the golden questions against the live demo database with the real LLMs and compares them with the
+# rule-based baseline. Manual or weekly, because free tiers are rate limited. Needs GEMINI_API_KEY / GROQ_API_KEY
+# as repository secrets; without them the job only reports the offline baseline.
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "auto | gemini | groq"
+        default: "auto"
+  schedule:
+    - cron: "0 10 * * 1"   # Mondays 07:00 Buenos Aires, after the weekly index reload
+permissions:
+  contents: read
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: .fastembed
+          key: fastembed-${{ hashFiles('src/radar/embeddings.py') }}
+      - run: pip install -e ".[agent]"
+      - name: Baseline (rule-based planner, template answers)
+        env:
+          FASTEMBED_CACHE_PATH: .fastembed
+        run: radar eval --provider offline --label baseline >> "$GITHUB_STEP_SUMMARY"
+      - name: LLM agent
+        if: env.GEMINI_API_KEY != '' || env.GROQ_API_KEY != ''
+        env:
+          FASTEMBED_CACHE_PATH: .fastembed
+        run: |
+          P="${{ github.event.inputs.provider || 'auto' }}"
+          radar eval --provider "$P" --label "llm-$P" --sleep 6 --max-invented 0 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/

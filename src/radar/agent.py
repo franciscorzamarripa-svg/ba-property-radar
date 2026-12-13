@@ -432,7 +432,7 @@ def rule_plan(question: str) -> Plan:
     if ids:
         return Plan(intent="details", listing_ids=ids)
     m2 = re.search(r"(\d+)\s*(?:m2|m²|metros)", q)
-    if re.search(r"cuanto (vale|valdria|cuesta|sale)|tasa(r|cion)|valua(r|cion)|precio (estimado|justo)", q) and m2:
+    if re.search(r"cuanto (vale|valdria|cuesta|sale)|tasa(r|cion|me|lo|la)|valua(r|cion)|precio (estimado|justo)", q) and m2:
         area = (subs and SUB_TO_AREA[subs[0]]) or (areas and areas[0]) or "Palermo"
         return Plan(intent="valuation", property=PropertySpec(
             neighborhood=area, sub_neighborhood=subs[0] if subs else None, property_type=types[0] if types else "Departamento",

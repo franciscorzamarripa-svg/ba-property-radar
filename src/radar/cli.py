@@ -127,6 +127,34 @@ def cmd_ask(a: argparse.Namespace) -> None:
           + " · ".join(f"{s.name} {s.ms} ms" for s in res.steps) + "]")
 
 
+def cmd_eval(a: argparse.Namespace) -> None:
+    from pathlib import Path
+
+    from radar import agent_evals
+    from radar.agent import RadarAgent
+    from radar.embeddings import get_embedder
+    from radar.llm import get_llm
+    from radar.search import PostgresBackend, RestBackend
+    from radar.tools import PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL, Radar
+
+    backend = PostgresBackend(a.db_url) if a.db_url else RestBackend(
+        os.environ.get("SUPABASE_URL", PUBLIC_SUPABASE_URL), os.environ.get("SUPABASE_PUBLISHABLE_KEY", PUBLIC_SUPABASE_KEY))
+    llm = get_llm(a.provider)
+    label = a.label or a.provider
+    cases = agent_evals.load_golden()
+    if a.only:
+        cases = [c for c in cases if c["id"] in a.only.split(",")]
+    summary, results = agent_evals.run(RadarAgent(Radar(backend, get_embedder(a.embedder)), llm), cases, sleep_s=a.sleep)
+    agent_evals.save(summary, results, Path(a.out), label)
+    print(agent_evals.report_markdown(summary, results, label))
+    gates = {"pass_rate": a.min_pass, "intent_accuracy": a.min_intent, "citation_ok_rate": a.min_citations}
+    failed = [f"{k} {summary[k]} < {v}" for k, v in gates.items() if v is not None and summary[k] < v]
+    if a.max_invented is not None and summary["invented_ids"] > a.max_invented:
+        failed.append(f"invented_ids {summary['invented_ids']} > {a.max_invented}")
+    if failed:
+        raise SystemExit("eval gate failed: " + "; ".join(failed))
+
+
 def render_report(m: dict) -> str:
     g, b = m["gbm"], m["baseline_ridge"]
     lines = [
@@ -204,6 +232,19 @@ def main(argv: list[str] | None = None) -> None:
     k.add_argument("--db-url")
     k.add_argument("--json", action="store_true", help="print the full trace")
     k.set_defaults(func=cmd_ask)
+    e = sub.add_parser("eval", help="run the agent on the golden questions and score it")
+    e.add_argument("--provider", choices=["auto", "gemini", "groq", "offline"], default="offline")
+    e.add_argument("--label")
+    e.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
+    e.add_argument("--db-url")
+    e.add_argument("--only", help="comma-separated case ids")
+    e.add_argument("--sleep", type=float, default=0.0, help="seconds between questions (free-tier rate limits)")
+    e.add_argument("--out", default="evals/results")
+    e.add_argument("--min-pass", type=float)
+    e.add_argument("--min-intent", type=float)
+    e.add_argument("--min-citations", type=float)
+    e.add_argument("--max-invented", type=int)
+    e.set_defaults(func=cmd_eval)
     a = p.parse_args(argv)
     a.func(a)
 

@@ -10,3 +10,4 @@ data/processed/
 *.parquet
 .env
 .fastembed/
+evals/results/

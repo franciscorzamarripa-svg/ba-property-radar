@@ -26,3 +26,8 @@ jobs:
       - run: pytest -q -rs
       - name: Build synthetic dataset and model report
         run: radar build --source synthetic --n 8000 --out data/processed
+      - name: Agent evals (offline baseline, regression gate)
+        run: |
+          radar eval --provider offline --embedder hashing --db-url "$RADAR_TEST_DB_URL" \
+            --min-pass 0.85 --min-citations 1.0 --max-invented 0 > /tmp/eval.md || { cat /tmp/eval.md; exit 1; }
+          cat /tmp/eval.md >> "$GITHUB_STEP_SUMMARY"
