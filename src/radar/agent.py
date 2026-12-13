@@ -119,12 +119,14 @@ Rules: "oportunidad", "ganga", "barato para lo que es", "debajo del precio" -> s
 ANSWER_SYSTEM = """You are a real-estate research assistant for Buenos Aires. Answer in the user's language (usually
 Spanish, Rioplatense tone, "vos"), in at most ~180 words.
 Use ONLY the facts in TOOL_RESULTS. Never invent listings, prices, addresses or numbers.
-Cite every listing you mention with its id in square brackets, e.g. [syn-001234]. Do not cite ids that are not in TOOL_RESULTS.
+Cite every listing you mention with its id in square brackets, e.g. [syn-001234]. Square brackets are only for listing
+ids: never write [est. price] or similar. Do not cite ids that are not in TOOL_RESULTS.
 "Opportunity" signals come from a price model plus comparables: present them as estimates, not facts, and mention the
 caveats that may explain a low price (no mortgage, walk-up, needs work, etc.).
 If filters were relaxed, say so first. If there are no results, say what the user could relax.
 The listings are synthetic demo data calibrated on real market aggregates; do not claim they are real offers.
-Do not give legal, tax or investment advice."""
+Do not give legal, tax or investment advice: when comparing, lay out the trade-offs (price per m², size, discount,
+caveats) and let the user decide; never talk about capital gains or returns. Do not greet; go straight to the answer."""
 
 
 # --------------------------------------------------------------------------------------------- agent
@@ -158,7 +160,7 @@ class RadarAgent:
                 except ProviderError as exc:
                     errors.append(str(exc)[:300])
                     break
-            steps.append(Step("plan_failed", question, errors, _ms(t0), {"provider": _provider(self.llm)}))
+            steps.append(Step("plan_failed", question, errors, _ms(t0), {"provider": _provider(self.llm), "errors": errors}))
         t0 = time.perf_counter()
         plan = rule_plan(question)
         steps.append(Step("plan", question, plan.model_dump(exclude_none=True), _ms(t0), {"planner": "rules"}))
@@ -213,6 +215,7 @@ class RadarAgent:
             payload = json.dumps({"relaxed_filters": relaxed, **tool_output}, ensure_ascii=False, default=str)
             try:
                 text = self.llm.complete(ANSWER_SYSTEM, f"QUESTION: {question}\n\nTOOL_RESULTS:\n{payload}").strip()
+                text = re.sub(r"[\u2010\u2011\u2012\u2013\u2212]", "-", text)  # some models write ids with non-ASCII hyphens
                 if text:
                     text, cited, dropped = enforce_citations(text, retrieved)
                     if retrieved and not cited:  # model forgot to cite: append the sources so every claim is traceable

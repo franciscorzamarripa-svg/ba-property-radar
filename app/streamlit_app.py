@@ -150,9 +150,11 @@ with tab_chat:
                        f"{len(res.citations)} citas verificadas" + (f" · {len(res.dropped_citations)} descartadas" if res.dropped_citations else "")
                        + f" · {sum(s.ms for s in res.steps) / 1000:.1f} s")
             with st.expander("Cómo lo resolvió (traza)"):
-                st.json(res.to_dict()["plan"])
-                st.dataframe(pd.DataFrame([{"paso": s.name, "ms": s.ms, **{k: str(v) for k, v in s.meta.items()}} for s in res.steps]),
-                             hide_index=True)
+                d = res.to_dict()
+                st.markdown("**Plan**")
+                st.json(d["plan"], expanded=False)
+                st.markdown("**Pasos**")
+                st.json(d["steps"], expanded=True)
 
 with tab_search:
     with st.form("search"):
