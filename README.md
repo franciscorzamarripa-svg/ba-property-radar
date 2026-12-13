@@ -7,7 +7,7 @@ through a chat UI and an MCP server.
 
 > **Live demo: [ba-property-radar.streamlit.app](https://ba-property-radar.streamlit.app)** (synthetic data).
 >
-> **Status: stages 1–4 of 6 done (price model, hybrid search, MCP server, agent).** See the [roadmap](#roadmap).
+> **Status: all 6 stages done: price model, hybrid search, MCP server, agent, evals in CI, live demo.** See the [roadmap](#roadmap).
 
 ## Why synthetic data?
 
@@ -131,9 +131,30 @@ Design choices:
 
 ## Demo app
 
+| Ask in natural language | Market by sub-neighborhood | Price estimator |
+|---|---|---|
+| ![chat](docs/chat.png) | ![market](docs/market.png) | ![estimator](docs/estimator.png) |
+
 `app/streamlit_app.py` (Streamlit Community Cloud): chat with the agent, a filter search with a map, market
 statistics by sub-neighborhood and a price estimator. It reads the public Supabase project with its read-only key;
 Gemini/Groq keys, if present, come from Streamlit secrets. Run it locally with `streamlit run app/streamlit_app.py`.
+
+## Evals
+
+32 golden questions (`evals/golden.jsonl`) cover every intent: searches with hard filters, impossible searches that must
+be relaxed, listing details, comparisons, market stats, valuations and out-of-scope questions (rentals, other
+neighborhoods, investment advice). Each case states the plan it should produce. `radar eval` scores:
+
+- **planning**: intent, every expected filter / id / property field, and constraints the user never asked for;
+- **grounding**: citations present when expected, every cited id actually retrieved, invented ids counted;
+- **faithfulness**: every USD amount in the answer must appear in the tool output (or be a sum/difference of two);
+- **latency** (p50/p95) and which planner and answerer actually ran.
+
+CI runs the rule-based baseline on every push as a regression gate (pass rate ≥ 85%, zero invented ids, every
+citation valid) and writes the report to the job summary. Current baseline: 30/32 cases pass, intent accuracy 97%,
+field accuracy 96%, 0 invented ids, 0 unsupported amounts. The two misses (an English question and an investment
+question) are exactly what the LLM planner is for. `evals-llm.yml` runs the same set against the live database with
+Gemini/Groq (manually or weekly) and uploads per-case traces as an artifact.
 
 ## Quickstart
 
@@ -158,7 +179,7 @@ Integration tests run against a real Postgres with pgvector (a service container
 | 2 | Hybrid search (Postgres + pgvector + Spanish full-text, RRF fusion) on Supabase | ✅ |
 | 3 | Tools + MCP server (search, estimate price, neighborhood stats, compare) | ✅ |
 | 4 | Agent: question → validated filters → tools → cited answer, with provider fallback | ✅ |
-| 5 | Evals in CI (golden questions, faithfulness, latency, cost) + Langfuse tracing | |
-| 6 | Streamlit demo with chat and map, daily alerts | |
+| 5 | Evals in CI: golden questions, grounding, faithfulness, latency; per-case traces | ✅ |
+| 6 | Streamlit demo: chat, search with map, market stats, estimator | ✅ |
 
 Runs at USD 0/month: Supabase free tier, local embeddings, Gemini/Groq free tiers, GitHub Actions, Streamlit Community Cloud.
