@@ -27,7 +27,7 @@ class GeminiLLM:
     name = "gemini"
     url = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-    def __init__(self, api_key: str | None = None, models: str | None = None, timeout: float = 30,
+    def __init__(self, api_key: str | None = None, models: str | None = None, timeout: float = 15,
                  client: httpx.Client | None = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         if not self.api_key:

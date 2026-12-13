@@ -128,3 +128,12 @@ def test_agent_falls_back_to_rules_when_provider_is_down(radar_tools):
     res = RadarAgent(radar_tools, Down()).ask("cuánto vale un depto de 60 m2 en Núñez")
     assert res.planner == "rules" and res.answerer == "template"
     assert "Precio estimado: USD" in res.answer
+
+
+def test_llm_plan_with_nulls_in_property_is_repaired():
+    from radar.agent import _parse_json
+
+    raw = json.dumps({"intent": "valuation", "property": {"neighborhood": "Saavedra", "property_type": "PH", "covered_m2": 80,
+                                                          "uncovered_m2": None, "rooms": None, "parking": None, "amenities": ["terraza"]}})
+    plan = Plan.model_validate(_parse_json(raw))
+    assert plan.property.rooms == 3 and plan.property.uncovered_m2 == 0 and plan.assumptions

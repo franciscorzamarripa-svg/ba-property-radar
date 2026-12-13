@@ -57,6 +57,7 @@ class Plan(BaseModel):
     market_rooms: int | None = Field(default=None, ge=1, le=12)
     limit: int = Field(default=5, ge=1, le=10)
     reason: str | None = Field(default=None, description="why the question is unsupported")
+    assumptions: list[str] = Field(default_factory=list, description="values the user did not give and were filled in")
 
 
 @dataclass
@@ -123,7 +124,7 @@ Cite every listing you mention with its id in square brackets, e.g. [syn-001234]
 ids: never write [est. price] or similar. Do not cite ids that are not in TOOL_RESULTS.
 "Opportunity" signals come from a price model plus comparables: present them as estimates, not facts, and mention the
 caveats that may explain a low price (no mortgage, walk-up, needs work, etc.).
-If filters were relaxed, say so first. If there are no results, say what the user could relax.
+If filters were relaxed, say so first. If there are assumptions, mention them briefly. If there are no results, say what the user could relax.
 The listings are synthetic demo data calibrated on real market aggregates; do not claim they are real offers.
 Do not give legal, tax or investment advice: when comparing, lay out the trade-offs (price per m², size, discount,
 caveats) and let the user decide; never talk about capital gains or returns. Do not greet; go straight to the answer."""
@@ -212,7 +213,8 @@ class RadarAgent:
     def _answer(self, question, plan, tool_output, retrieved, relaxed, steps):
         t0 = time.perf_counter()
         if self.llm is not None and plan.intent != "unsupported":
-            payload = json.dumps({"relaxed_filters": relaxed, **tool_output}, ensure_ascii=False, default=str)
+            payload = json.dumps({"relaxed_filters": relaxed, "assumptions": plan.assumptions, **tool_output},
+                                 ensure_ascii=False, default=str)
             try:
                 text = self.llm.complete(ANSWER_SYSTEM, f"QUESTION: {question}\n\nTOOL_RESULTS:\n{payload}").strip()
                 text = re.sub(r"[\u2010\u2011\u2012\u2013\u2212]", "-", text)  # some models write ids with non-ASCII hyphens
@@ -330,7 +332,9 @@ def template_answer(plan: Plan, tool_output: dict[str, Any], relaxed: list[str])
                          f"{float(a['median_price_m2']):,.0f}/m² ({a['listings']} avisos).")
     elif tool == "estimate_price":
         lo, hi = out["typical_range_usd"]
-        lines.append(f"Precio estimado: USD {out['expected_price_usd']:,.0f} (rango típico USD {lo:,.0f} a {hi:,.0f}). {out['note']}")
+        lines.append(f"Precio estimado: USD {out['expected_price_usd']:,.0f} (rango típico USD {lo:,.0f} a {hi:,.0f}).")
+        if plan.assumptions:
+            lines.append("Supuse: " + "; ".join(plan.assumptions) + ".")
     return "\n".join(lines)
 
 
@@ -432,7 +436,8 @@ def rule_plan(question: str) -> Plan:
         return Plan(intent="valuation", property=PropertySpec(
             neighborhood=area, sub_neighborhood=subs[0] if subs else None, property_type=types[0] if types else "Departamento",
             covered_m2=float(m2.group(1)), rooms=min_rooms or max(1, round(float(m2.group(1)) / 30)),
-            parking=bool(re.search(r"cochera|garage", q)), amenities=amenities))
+            parking=bool(re.search(r"cochera|garage", q)), amenities=amenities),
+            assumptions=[] if min_rooms else [f"{max(1, round(float(m2.group(1)) / 30))} ambientes (estimado por la superficie)"])
     if re.search(r"precio (promedio|medio|del m2|por m2)|cuanto (esta|sale) el m2|valor del m2|mercado|mediana", q):
         return Plan(intent="market", market_neighborhood=(areas or [SUB_TO_AREA[s] for s in subs] or [None])[0],
                     market_property_type=types[0] if types else None, market_rooms=min_rooms)
@@ -493,6 +498,16 @@ def _parse_json(raw: str) -> dict:
     data.setdefault("intent", "search")
     if data.get("filters") is None:
         data["filters"] = {}
+    prop = data.get("property")
+    if isinstance(prop, dict):  # models write null for what the user did not say; fill sensible defaults instead
+        prop = {k: v for k, v in prop.items() if v is not None}
+        assumptions = list(data.get("assumptions") or [])
+        if "rooms" not in prop and isinstance(prop.get("covered_m2"), int | float):
+            prop["rooms"] = max(1, round(prop["covered_m2"] / 30))
+            assumptions.append(f"{prop['rooms']} ambientes (estimado por la superficie)")
+        if "neighborhood" not in prop and prop.get("sub_neighborhood") in SUB_TO_AREA:
+            prop["neighborhood"] = SUB_TO_AREA[prop["sub_neighborhood"]]
+        data["property"], data["assumptions"] = prop, assumptions
     return data
 
 
